@@ -1,398 +1,1077 @@
 <!DOCTYPE html>
-<html lang="ta" class="dark">
+<html lang="ta">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TorrentFlow Web - டொரண்ட் டவுன்லோடர் & இன்ஸ்பெக்டர்</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Noto Sans Tamil & Inter -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <!-- WebTorrent CDN Library -->
+    <title>TorrentFlow Web — டொரண்ட் வீடியோ டவுன்லோடர்</title>
+    <!-- WebTorrent CDN -->
     <script src="https://cdn.jsdelivr.net/npm/webtorrent@latest/webtorrent.min.js"></script>
-    <!-- Tailwind Custom Configuration -->
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['"Noto Sans Tamil"', 'Inter', 'sans-serif'],
-                    },
-                    colors: {
-                        neonBlue: '#00f3ff',
-                        neonGreen: '#00ff9d',
-                        neonRose: '#ff007f',
-                        darkBg: '#09090b',
-                        cardBg: '#121216',
-                    },
-                    boxShadow: {
-                        'neon-blue': '0 0 15px rgba(0, 243, 255, 0.35)',
-                        'neon-green': '0 0 15px rgba(0, 255, 157, 0.35)',
-                        'neon-rose': '0 0 15px rgba(255, 0, 127, 0.35)',
-                    }
-                }
-            }
-        }
-    </script>
     <style>
-        body {
-            background-color: #09090b;
-            color: #e4e4e7;
-            background-image: 
-                radial-gradient(circle at 15% 15%, rgba(0, 243, 255, 0.06) 0%, transparent 40%),
-                radial-gradient(circle at 85% 85%, rgba(255, 0, 127, 0.06) 0%, transparent 40%);
+        /* ============================================================
+           CSS Custom Properties & Theme Tokens (Dark Neon Theme)
+        ============================================================ */
+        :root {
+            --bg-dark: #07080d;
+            --card-bg: rgba(16, 18, 28, 0.78);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --neon-green: #00ff88;
+            --neon-blue: #00d4ff;
+            --neon-rose: #ff3366;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --radius-lg: 18px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
         }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, 'Noto Sans Tamil', sans-serif;
+            background-color: var(--bg-dark);
+            background-image:
+                radial-gradient(circle at 12% 10%, rgba(0, 212, 255, 0.12) 0%, transparent 40%),
+                radial-gradient(circle at 88% 15%, rgba(255, 51, 102, 0.10) 0%, transparent 40%),
+                radial-gradient(circle at 50% 90%, rgba(0, 255, 136, 0.09) 0%, transparent 45%);
+            color: var(--text-main);
+            min-height: 100vh;
+            line-height: 1.5;
+            overflow-x: hidden;
+        }
+
         /* Custom Scrollbar */
         ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
+            width: 7px;
+            height: 7px;
         }
         ::-webkit-scrollbar-track {
-            background: #121216;
+            background: #0b0d14;
         }
         ::-webkit-scrollbar-thumb {
-            background: #27272a;
-            border-radius: 4px;
+            background: #283044;
+            border-radius: 99px;
         }
         ::-webkit-scrollbar-thumb:hover {
-            background: #00f3ff;
+            background: var(--neon-blue);
         }
-        .dropzone-active {
-            border-color: #00ff9d !important;
-            background-color: rgba(0, 255, 157, 0.08) !important;
-            box-shadow: 0 0 20px rgba(0, 255, 157, 0.25);
+
+        /* Glassmorphism Card */
+        .glass-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius-lg);
+            padding: 1.25rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+            transition: border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        /* Layout */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: rgba(7, 8, 13, 0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .header-inner {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 0.9rem 1rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .brand-logo {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-green));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 18px rgba(0, 212, 255, 0.35);
+            flex-shrink: 0;
+        }
+
+        .brand-logo svg {
+            width: 24px;
+            height: 24px;
+            color: #05070a;
+        }
+
+        .brand-title {
+            font-size: 1.3rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            background: linear-gradient(90deg, var(--neon-blue), #ffffff, var(--neon-green));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .brand-sub {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.35rem 0.85rem;
+            border-radius: 99px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            background: rgba(0, 255, 136, 0.08);
+            border: 1px solid rgba(0, 255, 136, 0.35);
+            color: var(--neon-green);
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--neon-green);
+            box-shadow: 0 0 8px var(--neon-green);
+            animation: pulse 1.8s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.85); }
+        }
+
+        main {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 1.25rem 1rem 3rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        /* Notice Banner */
+        .notice-banner {
+            border: 1px solid rgba(255, 51, 102, 0.35);
+            background: rgba(255, 51, 102, 0.07);
+            display: flex;
+            align-items: flex-start;
+            gap: 0.9rem;
+        }
+
+        .notice-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: rgba(255, 51, 102, 0.16);
+            color: var(--neon-rose);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .notice-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--neon-rose);
+            margin-bottom: 0.25rem;
+        }
+
+        .notice-text {
+            font-size: 0.85rem;
+            color: #cbd5e1;
+        }
+
+        .notice-text code {
+            background: rgba(0, 0, 0, 0.45);
+            padding: 0.1rem 0.35rem;
+            border-radius: 4px;
+            color: var(--neon-blue);
+            font-size: 0.8rem;
+        }
+
+        /* Grid for Inputs */
+        .input-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.25rem;
+        }
+
+        @media (min-width: 820px) {
+            .input-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            .glass-card {
+                padding: 1.5rem;
+            }
+        }
+
+        /* Dropzone */
+        .dropzone {
+            border: 2px dashed rgba(0, 212, 255, 0.35);
+            border-radius: var(--radius-lg);
+            padding: 2rem 1.25rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            min-height: 230px;
+        }
+
+        .dropzone:hover,
+        .dropzone.drag-active {
+            border-color: var(--neon-green);
+            background: rgba(0, 255, 136, 0.06);
+            box-shadow: 0 0 24px rgba(0, 255, 136, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .dropzone-icon {
+            width: 58px;
+            height: 58px;
+            border-radius: 16px;
+            background: rgba(0, 212, 255, 0.12);
+            color: var(--neon-blue);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1rem;
+        }
+
+        .dropzone h3 {
+            font-size: 1.05rem;
+            margin-bottom: 0.35rem;
+        }
+
+        .dropzone p {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            margin-bottom: 1.1rem;
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            padding: 0.65rem 1.15rem;
+            border-radius: var(--radius-md);
+            font-size: 0.88rem;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: inherit;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-blue {
+            background: var(--neon-blue);
+            color: #05070a;
+            box-shadow: 0 0 14px rgba(0, 212, 255, 0.3);
+        }
+        .btn-blue:hover {
+            background: #47e3ff;
+        }
+
+        .btn-green {
+            background: var(--neon-green);
+            color: #05070a;
+            box-shadow: 0 0 14px rgba(0, 255, 136, 0.3);
+        }
+        .btn-green:hover {
+            background: #47ffa9;
+        }
+
+        .btn-rose {
+            background: rgba(255, 51, 102, 0.14);
+            color: var(--neon-rose);
+            border: 1px solid rgba(255, 51, 102, 0.45);
+        }
+        .btn-rose:hover {
+            background: var(--neon-rose);
+            color: #fff;
+        }
+
+        .btn-ghost {
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-main);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+        .btn-ghost:hover {
+            border-color: var(--neon-blue);
+            color: var(--neon-blue);
+        }
+
+        .btn-sm {
+            padding: 0.4rem 0.8rem;
+            font-size: 0.78rem;
+            border-radius: var(--radius-sm);
+        }
+
+        /* Magnet Input */
+        .magnet-box {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .section-heading {
+            font-size: 1.05rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.35rem;
+        }
+
+        .magnet-textarea {
+            width: 100%;
+            min-height: 92px;
+            resize: vertical;
+            background: rgba(5, 7, 12, 0.75);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: var(--radius-md);
+            padding: 0.8rem;
+            color: var(--text-main);
+            font-size: 0.85rem;
+            font-family: 'Consolas', monospace;
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+
+        .magnet-textarea:focus {
+            border-color: var(--neon-green);
+            box-shadow: 0 0 12px rgba(0, 255, 136, 0.15);
+        }
+
+        .btn-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.65rem;
+        }
+
+        .btn-row .btn-green {
+            flex: 1;
+            min-width: 160px;
+        }
+
+        /* Active Download Section */
+        .hidden {
+            display: none !important;
+        }
+
+        .download-card {
+            border-color: rgba(0, 255, 136, 0.35);
+            box-shadow: 0 0 28px rgba(0, 255, 136, 0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+            animation: fadeUp 0.35s ease;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 0.85rem;
+            padding-bottom: 0.9rem;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .card-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--neon-green);
+        }
+
+        .card-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            word-break: break-word;
+            margin-top: 0.2rem;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.75rem;
+        }
+
+        @media (min-width: 680px) {
+            .stats-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+        @media (min-width: 960px) {
+            .stats-grid {
+                grid-template-columns: repeat(6, 1fr);
+            }
+        }
+
+        .stat-box {
+            background: rgba(5, 7, 12, 0.65);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius-md);
+            padding: 0.8rem;
+        }
+
+        .stat-label {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+        }
+
+        .stat-value {
+            font-size: 1.05rem;
+            font-weight: 800;
+            margin-top: 0.25rem;
+            white-space: nowrap;
+        }
+
+        .text-green { color: var(--neon-green); }
+        .text-blue { color: var(--neon-blue); }
+        .text-rose { color: var(--neon-rose); }
+
+        /* Progress Bar */
+        .progress-track {
+            width: 100%;
+            height: 14px;
+            background: rgba(255, 255, 255, 0.06);
+            border-radius: 99px;
+            overflow: hidden;
+            border: 1px solid var(--card-border);
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--neon-blue), var(--neon-green));
+            border-radius: 99px;
+            box-shadow: 0 0 12px rgba(0, 255, 136, 0.5);
+            transition: width 0.35s ease;
+        }
+
+        /* 0 Peers Warning Tip */
+        .zero-peers-tip {
+            background: rgba(0, 212, 255, 0.08);
+            border: 1px solid rgba(0, 212, 255, 0.35);
+            border-radius: var(--radius-md);
+            padding: 0.9rem 1rem;
+            font-size: 0.83rem;
+            color: #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+        }
+
+        /* Video Player */
+        .video-container {
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+        }
+
+        .video-wrapper {
+            width: 100%;
+            background: #000;
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            aspect-ratio: 16 / 9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            display: block;
+            background: #000;
+        }
+
+        /* File List */
+        .list-container {
+            background: rgba(5, 7, 12, 0.65);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            max-height: 290px;
+            overflow-y: auto;
+        }
+
+        .list-item {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            font-size: 0.85rem;
+        }
+
+        .list-item:last-child {
+            border-bottom: none;
+        }
+
+        .list-item:hover {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .file-info {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .file-name {
+            color: var(--text-main);
+            word-break: break-all;
+            font-weight: 500;
+        }
+
+        .file-size {
+            font-size: 0.75rem;
+            color: var(--neon-blue);
+            font-family: 'Consolas', monospace;
+        }
+
+        .file-actions {
+            display: flex;
+            gap: 0.5rem;
+            flex-shrink: 0;
+        }
+
+        /* Metadata Inspector */
+        .inspector-card {
+            border-color: rgba(0, 212, 255, 0.35);
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+            animation: fadeUp 0.35s ease;
+        }
+
+        .meta-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.75rem;
+        }
+
+        @media (min-width: 768px) {
+            .meta-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        .tracker-item {
+            padding: 0.55rem 0.9rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            font-family: 'Consolas', monospace;
+            font-size: 0.78rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            word-break: break-all;
+        }
+
+        .badge {
+            padding: 0.15rem 0.5rem;
+            border-radius: 6px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            flex-shrink: 0;
+            font-family: system-ui, sans-serif;
+        }
+
+        .badge-wss {
+            background: rgba(0, 255, 136, 0.15);
+            color: var(--neon-green);
+            border: 1px solid rgba(0, 255, 136, 0.35);
+        }
+
+        .badge-udp {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-muted);
+        }
+
+        /* Toast Notification */
+        #toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            left: 20px;
+            max-width: 380px;
+            margin-left: auto;
+            z-index: 99;
+            padding: 0.85rem 1.1rem;
+            border-radius: var(--radius-md);
+            background: #10131e;
+            border: 1px solid var(--neon-blue);
+            color: var(--text-main);
+            font-size: 0.85rem;
+            font-weight: 600;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            animation: fadeUp 0.25s ease;
+        }
+
+        footer {
+            text-align: center;
+            padding: 1.25rem 1rem;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            border-top: 1px solid var(--card-border);
         }
     </style>
 </head>
-<body class="min-h-screen antialiased selection:bg-neonBlue selection:text-black flex flex-col">
+<body>
 
     <!-- Header -->
-    <header class="border-b border-zinc-800/80 bg-darkBg/80 backdrop-blur-md sticky top-0 z-50">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-neonBlue via-purple-500 to-neonRose flex items-center justify-center shadow-neon-blue">
-                    <svg class="w-6 h-6 text-black" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+    <header>
+        <div class="header-inner">
+            <div class="brand">
+                <div class="brand-logo">
+                    <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>
                     </svg>
                 </div>
                 <div>
-                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight bg-gradient-to-r from-neonBlue via-white to-neonGreen bg-clip-text text-transparent">
-                        TorrentFlow Web
-                    </h1>
-                    <p class="text-xs text-zinc-400">டொரண்ட் டவுன்லோடர் & மெட்டாடேட்டா இன்ஸ்பெக்டர்</p>
+                    <div class="brand-title">TorrentFlow Web</div>
+                    <div class="brand-sub">டொரண்ட் வீடியோ டவுன்லோடர் &amp; மெட்டாடேட்டா இன்ஸ்பெக்டர்</div>
                 </div>
             </div>
-            <div class="flex items-center gap-2 text-xs">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-zinc-900 border border-neonGreen/40 text-neonGreen">
-                    <span class="w-2 h-2 rounded-full bg-neonGreen animate-pulse"></span>
-                    WebTorrent தயாராக உள்ளது
-                </span>
+            <div class="status-pill">
+                <span class="pulse-dot"></span>
+                <span>WebTorrent தயார்</span>
             </div>
         </div>
     </header>
 
-    <!-- Main Container -->
-    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+    <!-- Main Content -->
+    <main>
 
-        <!-- Custom Toast / Message Box -->
-        <div id="toast" class="hidden fixed bottom-5 right-5 z-50 max-w-sm rounded-xl border px-4 py-3 shadow-2xl transition-all duration-300 text-sm font-medium flex items-center gap-3">
-            <span id="toast-icon"></span>
-            <span id="toast-message"></span>
-        </div>
-
-        <!-- Important WebRTC Browser Limitation Notice -->
-        <section class="rounded-2xl border border-neonRose/40 bg-neonRose/5 p-4 sm:p-5 flex flex-col sm:flex-row items-start gap-4">
-            <div class="p-2.5 rounded-xl bg-neonRose/15 text-neonRose shrink-0">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+        <!-- Browser Limitation Notice Banner -->
+        <section class="glass-card notice-banner">
+            <div class="notice-icon">
+                <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/>
                 </svg>
             </div>
-            <div class="space-y-1 text-sm">
-                <h2 class="font-semibold text-neonRose text-base">முக்கிய தொழில்நுட்ப அறிவிப்பு (Browser Limitation)</h2>
-                <p class="text-zinc-300 leading-relaxed">
-                    பாதுகாப்புக் காரணங்களால், இணைய உலாவிகள் (Browsers) நேரடியாக <strong class="text-neonBlue">WebRTC / WebTorrent பீர்கள் (wss:// trackers)</strong> உடன் மட்டுமே இணைந்து பதிவிறக்கம் செய்ய முடியும். சாதாரண <strong class="text-neonRose">UDP / TCP டிராக்கர்கள்</strong> (உதாரணம்: <code>udp://tracker.opentrackr.org...</code>) கொண்ட டொரண்ட் கோப்புகளின் விவரங்களை (Metadata) இங்கு முழுமையாகப் பார்க்கலாம்; ஆனால் அவற்றை பதிவிறக்க <strong class="text-white">qBittorrent</strong> போன்ற டெஸ்க்டாப் ஆப் அல்லது Backend Server Proxy தேவைப்படும்.
+            <div>
+                <h2 class="notice-title">முக்கிய உலாவி வரம்பு (WebRTC Browser Limitation)</h2>
+                <p class="notice-text">
+                    இணைய உலாவிகள் (Browsers) பாதுகாப்புக் காரணங்களால் <strong class="text-green">WebRTC (<code>wss://</code>) டிராக்கர்கள்</strong> கொண்ட பீர்களுடன் மட்டுமே நேரடியாக இணைய முடியும். சாதாரண <code>udp://</code> டெஸ்க்டாப் BitTorrent பீர்களுடன் உலாவியால் நேரடியாக இணைய முடியாது. இந்த ஆப் தானாகவே <code>wss://</code> டிராக்கர்களை இணைக்க முயற்சிக்கும். இருப்பினும் 0 பீர்கள் இருந்தால், கீழே உள்ள <strong>Copy Magnet Link</strong> பட்டனை அழுத்தி <strong>qBittorrent</strong>, <strong>LibreTorrent</strong>, அல்லது <strong>Flud</strong> செயலியில் பதிவிறக்கம் செய்யவும்.
                 </p>
             </div>
         </section>
 
-        <!-- Input Section: File Upload & Magnet Link -->
-        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <!-- Drag & Drop .torrent File -->
-            <div id="dropzone" class="rounded-2xl border-2 border-dashed border-zinc-700 bg-cardBg p-6 sm:p-8 flex flex-col items-center justify-center text-center transition-all duration-200 cursor-pointer hover:border-neonBlue/70 hover:bg-zinc-900/60">
-                <input type="file" id="torrent-file-input" accept=".torrent" class="hidden">
-                <div class="w-14 h-14 rounded-2xl bg-neonBlue/10 text-neonBlue flex items-center justify-center mb-4">
-                    <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z" />
+        <!-- Input Controls: File Upload & Magnet Link -->
+        <section class="input-grid">
+            <!-- Drag & Drop Zone -->
+            <div id="dropzone" class="glass-card dropzone">
+                <input type="file" id="torrent-file-input" accept=".torrent" hidden>
+                <div class="dropzone-icon">
+                    <svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z"/>
                     </svg>
                 </div>
-                <h3 class="text-lg font-semibold text-white mb-1">.torrent கோப்பை இங்கே இழுத்துப் போடவும்</h3>
-                <p class="text-sm text-zinc-400 mb-4">அல்லது உங்கள் கணினி/மொபைலில் இருந்து கோப்பைத் தேர்ந்தெடுக்கவும்</p>
-                <button type="button" onclick="document.getElementById('torrent-file-input').click()" class="px-5 py-2.5 rounded-xl bg-neonBlue text-black font-semibold text-sm hover:bg-cyan-300 transition shadow-neon-blue">
-                    கோப்பைத் தேர்ந்தெடு (Browse File)
-                </button>
+                <h3>.torrent கோப்பை இங்கே இழுத்துப் போடவும்</h3>
+                <p>அல்லது உங்கள் மொபைல் / கணினியில் இருந்து கோப்பைத் தேர்ந்தெடுக்கவும்</p>
+                <button type="button" id="browse-btn" class="btn btn-blue">கோப்பைத் தேர்ந்தெடு (Browse)</button>
             </div>
 
-            <!-- Magnet Link Input -->
-            <div class="rounded-2xl border border-zinc-800 bg-cardBg p-6 sm:p-8 flex flex-col justify-between space-y-4">
+            <!-- Magnet Input Box -->
+            <div class="glass-card magnet-box">
                 <div>
-                    <div class="flex items-center gap-2 mb-2">
-                        <svg class="w-5 h-5 text-neonGreen" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
+                    <h3 class="section-heading text-green">
+                        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244"/>
                         </svg>
-                        <h3 class="text-lg font-semibold text-white">Magnet Link ஒட்டவும்</h3>
-                    </div>
-                    <p class="text-sm text-zinc-400 mb-4">WebRTC / wss:// டிராக்கர் ஆதரவு கொண்ட மேக்னட் லிங்க்களை நேரடியாகப் பதிவிறக்கி வீடியோ பார்க்கலாம்.</p>
-                    <textarea id="magnet-input" rows="3" placeholder="magnet:?xt=urn:btih:..." class="w-full rounded-xl bg-darkBg border border-zinc-700 p-3 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-neonGreen focus:ring-1 focus:ring-neonGreen transition resize-none"></textarea>
+                        Magnet Link மூலம் பதிவிறக்க
+                    </h3>
+                    <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.8rem;">
+                        <code>magnet:?xt=...</code> லிங்க்கை கீழே ஒட்டி நேரடியாகப் பதிவிறக்கி வீடியோ பார்க்கவும்.
+                    </p>
+                    <textarea id="magnet-input" class="magnet-textarea" placeholder="magnet:?xt=urn:btih:..."></textarea>
                 </div>
-                <div class="flex flex-wrap gap-3">
-                    <button id="start-magnet-btn" class="flex-1 px-5 py-2.5 rounded-xl bg-neonGreen text-black font-semibold text-sm hover:bg-emerald-300 transition shadow-neon-green">
-                        பதிவிறக்கத் தொடங்கு (Download)
-                    </button>
-                    <button id="demo-btn" class="px-4 py-2.5 rounded-xl bg-zinc-800 border border-zinc-700 text-zinc-200 font-medium text-sm hover:border-neonBlue hover:text-neonBlue transition">
-                        மாதிரி டொரண்ட் (Demo)
-                    </button>
+                <div class="btn-row">
+                    <button type="button" id="download-magnet-btn" class="btn btn-green">பதிவிறக்கு (Download)</button>
+                    <button type="button" id="demo-btn" class="btn btn-ghost">மாதிரி வீடியோ (Demo)</button>
                 </div>
             </div>
         </section>
 
-        <!-- Active Download Progress & Video Preview Section -->
-        <section id="download-section" class="hidden rounded-2xl border border-neonGreen/40 bg-cardBg p-5 sm:p-6 space-y-5 shadow-neon-green">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-800 pb-4">
-                <div>
-                    <span class="text-xs font-medium text-neonGreen uppercase tracking-wider">WebTorrent நேரடி பதிவிறக்கம்</span>
-                    <h2 id="dl-name" class="text-lg sm:text-xl font-bold text-white break-all mt-1">ஏற்றப்படுகிறது...</h2>
+        <!-- Active WebTorrent Download Section -->
+        <section id="download-section" class="glass-card download-card hidden">
+            <div class="card-header">
+                <div style="flex: 1; min-width: 220px;">
+                    <div class="card-label">நேரடி WebTorrent பதிவிறக்கம்</div>
+                    <h2 id="dl-name" class="card-title">இணைக்கிறது...</h2>
                 </div>
-                <button id="stop-dl-btn" class="px-4 py-2 rounded-xl bg-neonRose/15 border border-neonRose/50 text-neonRose text-sm font-medium hover:bg-neonRose hover:text-white transition shrink-0">
-                    நிறுத்து (Stop)
-                </button>
+                <div class="btn-row">
+                    <button type="button" id="copy-magnet-dl-btn" class="btn btn-ghost btn-sm">Copy Magnet Link</button>
+                    <button type="button" id="pause-btn" class="btn btn-ghost btn-sm">இடைநிறுத்து (Pause)</button>
+                    <button type="button" id="remove-btn" class="btn btn-rose btn-sm">நீக்கு (Remove)</button>
+                </div>
             </div>
 
-            <!-- Stats Grid -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-                <div class="rounded-xl bg-darkBg border border-zinc-800 p-3.5">
-                    <p class="text-xs text-zinc-400">முன்னேற்றம் (Progress)</p>
-                    <p id="dl-progress-text" class="text-xl font-bold text-neonGreen mt-1">0%</p>
+            <!-- Live Stats Grid -->
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-label">முன்னேற்றம்</div>
+                    <div id="stat-progress" class="stat-value text-green">0%</div>
                 </div>
-                <div class="rounded-xl bg-darkBg border border-zinc-800 p-3.5">
-                    <p class="text-xs text-zinc-400">வேகம் (Download Speed)</p>
-                    <p id="dl-speed" class="text-xl font-bold text-neonBlue mt-1">0 KB/s</p>
+                <div class="stat-box">
+                    <div class="stat-label">பதிவிறக்க வேகம்</div>
+                    <div id="stat-down-speed" class="stat-value text-blue">0 B/s</div>
                 </div>
-                <div class="rounded-xl bg-darkBg border border-zinc-800 p-3.5">
-                    <p class="text-xs text-zinc-400">இணைந்துள்ள பீர்கள் (Peers)</p>
-                    <p id="dl-peers" class="text-xl font-bold text-neonRose mt-1">0</p>
+                <div class="stat-box">
+                    <div class="stat-label">பதிவேற்ற வேகம்</div>
+                    <div id="stat-up-speed" class="stat-value">0 B/s</div>
                 </div>
-                <div class="rounded-xl bg-darkBg border border-zinc-800 p-3.5">
-                    <p class="text-xs text-zinc-400">பதிவிறக்கியது / மொத்தம்</p>
-                    <p id="dl-ratio-bytes" class="text-base sm:text-lg font-bold text-white mt-1.5">0 B / 0 B</p>
+                <div class="stat-box">
+                    <div class="stat-label">இணைந்துள்ள பீர்கள்</div>
+                    <div id="stat-peers" class="stat-value text-rose">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">பதிவிறக்கியது / மொத்தம்</div>
+                    <div id="stat-bytes" class="stat-value" style="font-size: 0.9rem;">0 B / 0 B</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">மீதமுள்ள நேரம் (ETA)</div>
+                    <div id="stat-eta" class="stat-value text-blue">--</div>
                 </div>
             </div>
 
             <!-- Progress Bar -->
-            <div class="w-full h-3.5 bg-zinc-900 rounded-full overflow-hidden border border-zinc-800">
-                <div id="dl-progress-bar" class="h-full bg-gradient-to-r from-neonBlue via-neonGreen to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+            <div class="progress-track">
+                <div id="progress-fill" class="progress-fill"></div>
             </div>
 
-            <!-- Video Player Preview -->
-            <div id="video-preview-container" class="hidden space-y-3 pt-2">
-                <h3 class="text-sm font-semibold text-neonBlue flex items-center gap-2">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
+            <!-- Friendly 0 WebRTC Peers Warning -->
+            <div id="zero-peers-tip" class="zero-peers-tip hidden">
+                <strong class="text-blue">💡 குறிப்பு: தற்போது WebRTC பீர்கள் (0) கிடைக்கவில்லை.</strong>
+                <span>இந்த டொரண்ட் சாதாரண <code>udp://</code> டிராக்கர்களை மட்டுமே கொண்டிருக்கலாம். எனவே உலாவியால் பதிவிறக்கம் செய்ய முடியவில்லை என்றால், மேலே உள்ள <strong>Copy Magnet Link</strong> பட்டனை அழுத்தி <strong>qBittorrent (Desktop)</strong>, <strong>LibreTorrent</strong>, அல்லது <strong>Flud (Android)</strong> செயலியில் ஒட்டி வேகமாகப் பதிவிறக்கம் செய்யவும்.</span>
+            </div>
+
+            <!-- Embedded HTML5 Video Player -->
+            <div id="video-section" class="video-container hidden">
+                <h3 class="section-heading text-blue" style="font-size: 0.95rem;">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z"/>
                     </svg>
-                    வீடியோ நேரடி முன்னோட்டம் (HTML5 Video Stream)
+                    வீடியோ நேரடி ஒளிபரப்பு (Stream Preview): <span id="now-playing-name" style="color: #fff; font-weight: 500;"></span>
                 </h3>
-                <div id="video-wrapper" class="rounded-xl overflow-hidden bg-black border border-zinc-800 aspect-video flex items-center justify-center">
-                    <video id="video-player" controls class="w-full h-full"></video>
+                <div class="video-wrapper">
+                    <video id="video-player" controls playsinline></video>
                 </div>
             </div>
 
-            <!-- Downloadable Files List -->
-            <div id="dl-files-list" class="space-y-2 pt-2"></div>
+            <!-- Files inside Active Torrent -->
+            <div>
+                <h3 class="section-heading text-green" style="font-size: 0.95rem; margin-bottom: 0.5rem;">
+                    டொரண்டில் உள்ள கோப்புகள் (Files)
+                </h3>
+                <div id="dl-files-list" class="list-container"></div>
+            </div>
         </section>
 
         <!-- Bencode Metadata Inspector Section -->
-        <section id="inspector-section" class="hidden rounded-2xl border border-neonBlue/40 bg-cardBg p-5 sm:p-6 space-y-6 shadow-neon-blue">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-zinc-800 pb-4">
-                <div>
-                    <span class="text-xs font-medium text-neonBlue uppercase tracking-wider">Bencode மெட்டாடேட்டா ஆய்வு</span>
-                    <h2 id="meta-name" class="text-lg sm:text-xl font-bold text-white break-all mt-1">-</h2>
+        <section id="inspector-section" class="glass-card inspector-card hidden">
+            <div class="card-header">
+                <div style="flex: 1; min-width: 220px;">
+                    <div class="card-label text-blue">Bencode மெட்டாடேட்டா ஆய்வு (உடனடி விவரம்)</div>
+                    <h2 id="meta-name" class="card-title">-</h2>
                 </div>
-                <span class="text-xs px-3 py-1 rounded-full bg-neonBlue/10 text-neonBlue border border-neonBlue/30 self-start sm:self-center">
-                    .torrent கோப்பு படிக்கப்பட்டது
-                </span>
+                <button type="button" id="copy-magnet-meta-btn" class="btn btn-blue btn-sm hidden">Copy Magnet Link</button>
             </div>
 
-            <!-- Metadata Summary Cards -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div class="rounded-xl bg-darkBg border border-zinc-800 p-4">
-                    <p class="text-xs text-zinc-400">மொத்த அளவு (Total Size)</p>
-                    <p id="meta-size" class="text-lg font-bold text-neonGreen mt-1">-</p>
+            <div class="meta-grid">
+                <div class="stat-box">
+                    <div class="stat-label">மொத்த அளவு (Total Size)</div>
+                    <div id="meta-size" class="stat-value text-green">-</div>
                 </div>
-                <div class="rounded-xl bg-darkBg border border-zinc-800 p-4">
-                    <p class="text-xs text-zinc-400">Piece Length</p>
-                    <p id="meta-piece-length" class="text-lg font-bold text-neonBlue mt-1">-</p>
+                <div class="stat-box">
+                    <div class="stat-label">Piece Length</div>
+                    <div id="meta-piece-length" class="stat-value text-blue">-</div>
                 </div>
-                <div class="rounded-xl bg-darkBg border border-zinc-800 p-4">
-                    <p class="text-xs text-zinc-400">உருவாக்கப்பட்ட தேதி (Creation Date)</p>
-                    <p id="meta-date" class="text-sm font-semibold text-white mt-1.5">-</p>
+                <div class="stat-box">
+                    <div class="stat-label">உருவாக்கிய தேதி</div>
+                    <div id="meta-date" class="stat-value" style="font-size: 0.85rem;">-</div>
                 </div>
-                <div class="rounded-xl bg-darkBg border border-zinc-800 p-4">
-                    <p class="text-xs text-zinc-400">உருவாக்கியவர் (Created By)</p>
-                    <p id="meta-created-by" class="text-sm font-semibold text-zinc-200 mt-1.5 truncate">-</p>
+                <div class="stat-box">
+                    <div class="stat-label">உருவாக்கிய செயலி</div>
+                    <div id="meta-created-by" class="stat-value" style="font-size: 0.85rem;">-</div>
                 </div>
             </div>
 
-            <!-- Tracker Announce URLs -->
-            <div class="space-y-2.5">
-                <h3 class="text-sm font-semibold text-neonRose flex items-center gap-2">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.288 15.038a5.25 5.25 0 017.424 0M5.106 11.856c3.807-3.808 9.98-3.808 13.788 0M1.924 8.674c5.565-5.565 14.587-5.565 20.152 0M12.53 18.22l-.53.53-.53-.53a.75.75 0 011.06 0z" />
-                    </svg>
-                    டிராக்கர் முகவரிகள் (Tracker Announce URLs)
+            <div>
+                <h3 class="section-heading text-rose" style="font-size: 0.95rem; margin-bottom: 0.5rem;">
+                    டிராக்கர் முகவரிகள் (Trackers List + Auto-Injected WSS)
                 </h3>
-                <div id="meta-trackers" class="max-h-44 overflow-y-auto rounded-xl bg-darkBg border border-zinc-800 p-3 space-y-1.5 text-xs font-mono"></div>
+                <div id="meta-trackers" class="list-container" style="max-height: 200px;"></div>
             </div>
 
-            <!-- File Tree -->
-            <div class="space-y-2.5">
-                <h3 class="text-sm font-semibold text-neonGreen flex items-center gap-2">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z" />
-                    </svg>
-                    கோப்புகளின் பட்டியல் (File Tree)
+            <div>
+                <h3 class="section-heading text-green" style="font-size: 0.95rem; margin-bottom: 0.5rem;">
+                    கோப்புகளின் பட்டியல் (File List)
                 </h3>
-                <div id="meta-files" class="max-h-60 overflow-y-auto rounded-xl bg-darkBg border border-zinc-800 divide-y divide-zinc-800/70 text-sm"></div>
+                <div id="meta-files" class="list-container"></div>
             </div>
         </section>
 
     </main>
 
-    <!-- Footer -->
-    <footer class="border-t border-zinc-800/80 py-4 text-center text-xs text-zinc-500">
-        TorrentFlow Web &copy; 2026 &mdash; Bencode Parser &amp; WebTorrent இயந்திரம் மூலம் இயக்கப்படுகிறது.
+    <footer>
+        TorrentFlow Web &copy; 2026 &mdash; Bencode Parser &amp; WebTorrent இயந்திரத்தால் இயக்கப்படுகிறது.
     </footer>
 
-    <!-- Application JavaScript -->
+    <!-- Toast Container -->
+    <div id="toast" class="hidden">
+        <span id="toast-icon">ℹ️</span>
+        <span id="toast-msg"></span>
+    </div>
+
+    <!-- JavaScript Application Logic -->
     <script>
         // ============================================================
-        // 1. Utility Functions (Formatting & Notifications)
+        // Constants & State
+        // ============================================================
+        const WSS_TRACKERS = [
+            'wss://tracker.openwebtorrent.com',
+            'wss://tracker.btorrent.xyz',
+            'wss://tracker.webtorrent.dev'
+        ];
+
+        const DEMO_MAGNET = 'magnet:?xt=urn:btih:08ada5a7a6183aae1e09d831df6748d566095a10&dn=Sintel&tr=wss%3A%2F%2Ftracker.btorrent.xyz&tr=wss%3A%2F%2Ftracker.openwebtorrent.com&tr=wss%3A%2F%2Ftracker.webtorrent.dev';
+
+        const VIDEO_REGEX = /\.(mp4|mkv|webm|mov|m4v|ogg)$/i;
+
+        let wtClient = null;
+        let activeTorrent = null;
+        let statsTimer = null;
+        let zeroPeersTimer = null;
+        let currentMagnetURI = '';
+        let isPaused = false;
+        let toastTimer = null;
+
+        // ============================================================
+        // Helper Utilities
         // ============================================================
         function formatBytes(bytes, decimals = 2) {
-            if (!bytes || bytes === 0) return '0 B';
+            if (!bytes || bytes <= 0) return '0 B';
             const k = 1024;
-            const dm = decimals < 0 ? 0 : decimals;
             const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
             const i = Math.floor(Math.log(bytes) / Math.log(k));
-            return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(decimals)) + ' ' + sizes[i];
         }
 
-        function showToast(message, type = 'info') {
-            const toast = document.getElementById('toast');
-            const msgEl = document.getElementById('toast-message');
-            const iconEl = document.getElementById('toast-icon');
+        function formatETA(ms) {
+            if (!isFinite(ms) || ms <= 0) return '--';
+            const totalSeconds = Math.floor(ms / 1000);
+            const h = Math.floor(totalSeconds / 3600);
+            const m = Math.floor((totalSeconds % 3600) / 60);
+            const s = totalSeconds % 60;
+            if (h > 0) return `${h}மணி ${m}நி`;
+            if (m > 0) return `${m}நி ${s}வி`;
+            return `${s}வி`;
+        }
 
-            toast.className = 'fixed bottom-5 right-5 z-50 max-w-sm rounded-xl border px-4 py-3 shadow-2xl transition-all duration-300 text-sm font-medium flex items-center gap-3';
-            if (type === 'success') {
-                toast.classList.add('bg-zinc-900', 'border-neonGreen', 'text-neonGreen');
-                iconEl.textContent = '✓';
-            } else if (type === 'error') {
-                toast.classList.add('bg-zinc-900', 'border-neonRose', 'text-neonRose');
-                iconEl.textContent = '⚠';
-            } else {
-                toast.classList.add('bg-zinc-900', 'border-neonBlue', 'text-neonBlue');
-                iconEl.textContent = 'ℹ';
+        function showToast(message, color = 'var(--neon-blue)', icon = 'ℹ️') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-icon').textContent = icon;
+            document.getElementById('toast-msg').textContent = message;
+            toast.style.borderColor = color;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.add('hidden'), 4200);
+        }
+
+        function copyText(text, successMsg = 'Magnet Link நகலெடுக்கப்பட்டது!') {
+            if (!text) {
+                showToast('நகலெடுக்க Magnet Link இல்லை.', 'var(--neon-rose)', '⚠');
+                return;
+            }
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            temp.style.position = 'fixed';
+            temp.style.opacity = '0';
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg, 'var(--neon-green)', '✓');
+            } catch (e) {
+                showToast('நகலெடுக்க முடியவில்லை.', 'var(--neon-rose)', '⚠');
+            }
+            document.body.removeChild(temp);
+        }
+
+        function triggerSaveFile(file) {
+            showToast(`"${file.name}" தயாராகிறது...`, 'var(--neon-blue)', '⏳');
+            file.getBlobURL((err, url) => {
+                if (err) {
+                    showToast('கோப்பைச் சேமிக்க முடியவில்லை: ' + err.message, 'var(--neon-rose)', '⚠');
+                    return;
+                }
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = file.name;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                showToast(`"${file.name}" பதிவிறக்கம் தொடங்கப்பட்டது!`, 'var(--neon-green)', '✓');
+            });
+        }
+
+        function playVideoFile(file) {
+            const videoSection = document.getElementById('video-section');
+            const videoEl = document.getElementById('video-player');
+            const nowPlaying = document.getElementById('now-playing-name');
+
+            videoSection.classList.remove('hidden');
+            nowPlaying.textContent = file.name;
+
+            try {
+                file.renderTo(videoEl, { autoplay: true }, err => {
+                    if (err) {
+                        // Fallback to getBlobURL if direct streaming fails
+                        file.getBlobURL((bErr, url) => {
+                            if (!bErr) {
+                                videoEl.src = url;
+                                videoEl.play().catch(() => {});
+                            }
+                        });
+                    }
+                });
+                videoSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            } catch (err) {
+                showToast('வீடியோ இயக்க முடியவில்லை: ' + err.message, 'var(--neon-rose)', '⚠');
+            }
+        }
+
+        // ============================================================
+        // Pure-JS Bencode Parser (Dicts, Lists, Ints, Byte Strings)
+        // ============================================================
+        function decodeBencode(arrayBuffer) {
+            const data = new Uint8Array(arrayBuffer);
+            const decoder = new TextDecoder('utf-8');
+            let pos = 0;
+
+            function readBytes() {
+                const colon = data.indexOf(0x3a, pos); // ':'
+                if (colon === -1) throw new Error('Invalid Bencode string length');
+                const len = parseInt(decoder.decode(data.subarray(pos, colon)), 10);
+                pos = colon + 1;
+                const slice = data.subarray(pos, pos + len);
+                pos += len;
+                return slice;
             }
 
-            msgEl.textContent = message;
-            toast.classList.remove('hidden');
-            clearTimeout(window.toastTimer);
-            window.toastTimer = setTimeout(() => toast.classList.add('hidden'), 4500);
-        }
-
-        // ============================================================
-        // 2. Built-in JavaScript Bencode Parser
-        // ============================================================
-        function decodeBencode(buffer) {
-            const data = new Uint8Array(buffer);
-            let pos = 0;
-            const decoder = new TextDecoder('utf-8');
-
-            function parseNext(isBinaryKey = false) {
-                const byte = data[pos];
-                if (byte === 0x69) { // 'i' - Integer
+            function parseValue(keepBinary = false) {
+                const ch = data[pos];
+                if (ch === 0x69) { // 'i' -> integer
                     pos++;
                     const end = data.indexOf(0x65, pos); // 'e'
                     if (end === -1) throw new Error('Invalid Bencode integer');
-                    const numStr = decoder.decode(data.subarray(pos, end));
+                    const num = parseInt(decoder.decode(data.subarray(pos, end)), 10);
                     pos = end + 1;
-                    return parseInt(numStr, 10);
+                    return num;
                 }
-                if (byte === 0x6c) { // 'l' - List
+                if (ch === 0x6c) { // 'l' -> list
                     pos++;
-                    const list = [];
+                    const arr = [];
                     while (pos < data.length && data[pos] !== 0x65) {
-                        list.push(parseNext());
+                        arr.push(parseValue());
                     }
                     pos++; // skip 'e'
-                    return list;
+                    return arr;
                 }
-                if (byte === 0x64) { // 'd' - Dictionary
+                if (ch === 0x64) { // 'd' -> dictionary
                     pos++;
-                    const dict = {};
+                    const obj = {};
                     while (pos < data.length && data[pos] !== 0x65) {
-                        const key = parseNext(false);
-                        // Keep raw binary for 'pieces' or 'pieces root' to avoid UTF-8 corruption
-                        const value = (key === 'pieces' || key === 'pieces root') 
-                            ? parseRawBytes() 
-                            : parseNext();
-                        dict[key] = value;
+                        const key = decoder.decode(readBytes());
+                        const val = (key === 'pieces' || key === 'pieces root')
+                            ? readBytes()
+                            : parseValue();
+                        obj[key] = val;
                     }
                     pos++; // skip 'e'
-                    return dict;
+                    return obj;
                 }
-                if (byte >= 0x30 && byte <= 0x39) { // Byte String
-                    const bytes = parseRawBytes();
-                    return isBinaryKey ? bytes : decoder.decode(bytes);
+                if (ch >= 0x30 && ch <= 0x39) { // byte string
+                    const raw = readBytes();
+                    return keepBinary ? raw : decoder.decode(raw);
                 }
                 throw new Error('Unexpected Bencode byte at position ' + pos);
             }
 
-            function parseRawBytes() {
-                const colon = data.indexOf(0x3a, pos); // ':'
-                if (colon === -1) throw new Error('Invalid Bencode string length');
-                const length = parseInt(decoder.decode(data.subarray(pos, colon)), 10);
-                pos = colon + 1;
-                const bytes = data.subarray(pos, pos + length);
-                pos += length;
-                return bytes;
-            }
-
-            return parseNext();
+            return parseValue();
         }
 
         // ============================================================
-        // 3. Render .torrent Metadata in Inspector UI
+        // Display Metadata Immediately from .torrent File
         // ============================================================
-        function inspectTorrentBuffer(arrayBuffer) {
+        function displayMetadata(arrayBuffer) {
             try {
                 const parsed = decodeBencode(arrayBuffer);
                 if (!parsed || !parsed.info) {
-                    throw new Error('சரியான .torrent கோப்பு இல்லை (Missing info dictionary)');
+                    throw new Error('இது சரியான .torrent கோப்பு இல்லை.');
                 }
 
                 const info = parsed.info;
-                const name = info.name || 'பெயரில்லா கோப்பு';
+                const name = info.name || 'பெயரில்லா டொரண்ட்';
                 const pieceLength = info['piece length'] || 0;
                 const createdBy = parsed['created by'] || 'குறிப்பிடப்படவில்லை';
                 const creationDate = parsed['creation date']
                     ? new Date(parsed['creation date'] * 1000).toLocaleString('ta-IN')
                     : 'குறிப்பிடப்படவில்லை';
 
-                // Collect files (supports both v1 single/multi-file and v2 file tree)
+                // Extract files (supports v1 single/multi-file & v2 file tree)
                 let files = [];
                 let totalSize = 0;
 
-                if (info.files && Array.isArray(info.files)) {
+                if (Array.isArray(info.files)) {
                     files = info.files.map(f => {
                         totalSize += f.length || 0;
                         return {
@@ -401,37 +1080,34 @@
                         };
                     });
                 } else if (info['file tree']) {
-                    // BitTorrent v2 File Tree
-                    function walkTree(node, prefix = '') {
-                        for (const key in node) {
-                            const entry = node[key];
-                            if (key === '' && entry && typeof entry.length === 'number') {
+                    function walk(node, prefix = '') {
+                        for (const k in node) {
+                            const entry = node[k];
+                            if (k === '' && entry && typeof entry.length === 'number') {
                                 totalSize += entry.length;
                                 files.push({ path: prefix, length: entry.length });
                             } else if (typeof entry === 'object') {
-                                walkTree(entry, prefix ? `${prefix}/${key}` : key);
+                                walk(entry, prefix ? `${prefix}/${k}` : k);
                             }
                         }
                     }
-                    walkTree(info['file tree']);
+                    walk(info['file tree']);
                 } else if (typeof info.length === 'number') {
                     totalSize = info.length;
                     files.push({ path: name, length: info.length });
                 }
 
-                // Collect Trackers
-                const trackersSet = new Set();
-                if (parsed.announce) trackersSet.add(parsed.announce);
+                // Extract trackers + show injected WSS trackers
+                const trackerSet = new Set();
+                if (parsed.announce) trackerSet.add(parsed.announce);
                 if (Array.isArray(parsed['announce-list'])) {
                     parsed['announce-list'].forEach(tier => {
-                        if (Array.isArray(tier)) {
-                            tier.forEach(url => trackersSet.add(url));
-                        } else if (typeof tier === 'string') {
-                            trackersSet.add(tier);
-                        }
+                        if (Array.isArray(tier)) tier.forEach(t => trackerSet.add(t));
+                        else if (typeof tier === 'string') trackerSet.add(tier);
                     });
                 }
-                const trackers = Array.from(trackersSet);
+                WSS_TRACKERS.forEach(t => trackerSet.add(t));
+                const trackers = Array.from(trackerSet);
 
                 // Populate DOM
                 document.getElementById('meta-name').textContent = name;
@@ -441,139 +1117,196 @@
                 document.getElementById('meta-created-by').textContent = createdBy;
 
                 const trackersEl = document.getElementById('meta-trackers');
-                trackersEl.innerHTML = trackers.length
-                    ? trackers.map(url => {
-                        const isWss = url.startsWith('wss://');
-                        const badge = isWss
-                            ? '<span class="px-1.5 py-0.5 rounded bg-neonGreen/15 text-neonGreen border border-neonGreen/30">WebRTC</span>'
-                            : '<span class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400">UDP/HTTP</span>';
-                        return `<div class="flex items-center justify-between gap-2 break-all text-zinc-300"><span>${url}</span>${badge}</div>`;
-                    }).join('')
-                    : '<p class="text-zinc-500">டிராக்கர்கள் ஏதுமில்லை</p>';
+                trackersEl.innerHTML = trackers.map(url => {
+                    const isWss = url.startsWith('wss://');
+                    return `
+                        <div class="tracker-item">
+                            <span>${url}</span>
+                            <span class="badge ${isWss ? 'badge-wss' : 'badge-udp'}">${isWss ? 'WebRTC (WSS)' : 'UDP / HTTP'}</span>
+                        </div>
+                    `;
+                }).join('');
 
                 const filesEl = document.getElementById('meta-files');
-                filesEl.innerHTML = files.length
-                    ? files.map(f => `
-                        <div class="p-3 flex items-center justify-between gap-4 hover:bg-zinc-900/50 transition">
-                            <span class="text-zinc-200 break-all">${f.path}</span>
-                            <span class="text-xs font-mono text-neonBlue shrink-0">${formatBytes(f.length)}</span>
+                filesEl.innerHTML = files.map(f => `
+                    <div class="list-item">
+                        <div class="file-info">
+                            <span class="file-name">${f.path}</span>
+                            <span class="file-size">${formatBytes(f.length)}</span>
                         </div>
-                    `).join('')
-                    : '<div class="p-3 text-zinc-500">கோப்புகள் ஏதுமில்லை</div>';
+                    </div>
+                `).join('');
 
                 document.getElementById('inspector-section').classList.remove('hidden');
-                showToast('டொரண்ட் மெட்டாடேட்டா வெற்றிகரமாகப் படிக்கப்பட்டது!', 'success');
+                showToast('மெட்டாடேட்டா வெற்றிகரமாகப் படிக்கப்பட்டது!', 'var(--neon-green)', '✓');
             } catch (err) {
-                console.error(err);
-                showToast('பிழை: ' + err.message, 'error');
+                showToast('Bencode பிழை: ' + err.message, 'var(--neon-rose)', '⚠');
             }
         }
 
         // ============================================================
-        // 4. WebTorrent Client Integration
+        // WebTorrent Engine
         // ============================================================
-        let client = null;
-        let currentTorrent = null;
-        let progressInterval = null;
-
-        function getWebTorrentClient() {
-            if (!client) {
-                client = new WebTorrent();
-                client.on('error', err => {
-                    showToast('WebTorrent பிழை: ' + err.message, 'error');
+        function getClient() {
+            if (!wtClient) {
+                wtClient = new WebTorrent();
+                wtClient.on('error', err => {
+                    showToast('WebTorrent பிழை: ' + err.message, 'var(--neon-rose)', '⚠');
                 });
             }
-            return client;
+            return wtClient;
         }
 
-        function startDownload(torrentId) {
-            try {
-                const wt = getWebTorrentClient();
-                if (currentTorrent) {
-                    currentTorrent.destroy();
-                    clearInterval(progressInterval);
+        function cleanupActiveTorrent() {
+            clearInterval(statsTimer);
+            clearTimeout(zeroPeersTimer);
+            if (activeTorrent) {
+                try { activeTorrent.destroy(); } catch (e) {}
+                activeTorrent = null;
+            }
+            isPaused = false;
+            document.getElementById('pause-btn').textContent = 'இடைநிறுத்து (Pause)';
+            document.getElementById('video-player').pause();
+            document.getElementById('video-player').removeAttribute('src');
+            document.getElementById('video-section').classList.add('hidden');
+            document.getElementById('zero-peers-tip').classList.add('hidden');
+        }
+
+        function startTorrent(torrentId) {
+            cleanupActiveTorrent();
+
+            const dlSection = document.getElementById('download-section');
+            dlSection.classList.remove('hidden');
+            document.getElementById('dl-name').textContent = 'WebRTC பீர்களைத் தேடுகிறது...';
+            document.getElementById('stat-progress').textContent = '0%';
+            document.getElementById('stat-down-speed').textContent = '0 B/s';
+            document.getElementById('stat-up-speed').textContent = '0 B/s';
+            document.getElementById('stat-peers').textContent = '0';
+            document.getElementById('stat-bytes').textContent = '0 B / 0 B';
+            document.getElementById('stat-eta').textContent = '--';
+            document.getElementById('progress-fill').style.width = '0%';
+            document.getElementById('dl-files-list').innerHTML = '';
+
+            // If string magnet link, store it immediately
+            if (typeof torrentId === 'string' && torrentId.startsWith('magnet:')) {
+                currentMagnetURI = torrentId;
+            }
+
+            const client = getClient();
+            showToast('பதிவிறக்கம் தொடங்கப்படுகிறது...', 'var(--neon-blue)', '🚀');
+
+            // Automatically inject WebRTC-compatible WSS trackers
+            activeTorrent = client.add(torrentId, { announce: WSS_TRACKERS }, onTorrent);
+
+            // Show helpful tip if 0 peers after 8 seconds
+            zeroPeersTimer = setTimeout(() => {
+                if (activeTorrent && activeTorrent.numPeers === 0) {
+                    document.getElementById('zero-peers-tip').classList.remove('hidden');
+                }
+            }, 8000);
+        }
+
+        function onTorrent(torrent) {
+            currentMagnetURI = torrent.magnetURI || currentMagnetURI;
+            document.getElementById('dl-name').textContent = torrent.name || 'டொரண்ட் கோப்பு';
+            document.getElementById('copy-magnet-meta-btn').classList.remove('hidden');
+
+            showToast(`இணைக்கப்பட்டது: ${torrent.name}`, 'var(--neon-green)', '✓');
+
+            // Live stats update every 500ms
+            statsTimer = setInterval(() => {
+                if (!activeTorrent) return;
+                const pct = (torrent.progress * 100).toFixed(1);
+                document.getElementById('stat-progress').textContent = pct + '%';
+                document.getElementById('progress-fill').style.width = pct + '%';
+                document.getElementById('stat-down-speed').textContent = formatBytes(torrent.downloadSpeed) + '/s';
+                document.getElementById('stat-up-speed').textContent = formatBytes(torrent.uploadSpeed) + '/s';
+                document.getElementById('stat-peers').textContent = torrent.numPeers;
+                document.getElementById('stat-bytes').textContent = `${formatBytes(torrent.downloaded)} / ${formatBytes(torrent.length)}`;
+                document.getElementById('stat-eta').textContent = torrent.done ? 'முடிந்தது' : formatETA(torrent.timeRemaining);
+
+                if (torrent.numPeers > 0) {
+                    document.getElementById('zero-peers-tip').classList.add('hidden');
+                }
+            }, 500);
+
+            // List all files with Play & Save buttons
+            const filesListEl = document.getElementById('dl-files-list');
+            filesListEl.innerHTML = '';
+
+            let largestVideo = null;
+
+            torrent.files.forEach(file => {
+                const isVideo = VIDEO_REGEX.test(file.name);
+                if (isVideo && (!largestVideo || file.length > largestVideo.length)) {
+                    largestVideo = file;
                 }
 
-                const dlSection = document.getElementById('download-section');
-                dlSection.classList.remove('hidden');
-                document.getElementById('dl-name').textContent = 'பீர்களைத் தேடுகிறது (Connecting to WebRTC peers)...';
-                document.getElementById('dl-progress-bar').style.width = '0%';
-                document.getElementById('dl-progress-text').textContent = '0%';
-                document.getElementById('dl-speed').textContent = '0 KB/s';
-                document.getElementById('dl-peers').textContent = '0';
-                document.getElementById('dl-ratio-bytes').textContent = '0 B / 0 B';
-                document.getElementById('video-preview-container').classList.add('hidden');
-                document.getElementById('dl-files-list').innerHTML = '';
+                const item = document.createElement('div');
+                item.className = 'list-item';
 
-                showToast('WebTorrent பதிவிறக்கம் தொடங்கப்பட்டது...', 'info');
+                const info = document.createElement('div');
+                info.className = 'file-info';
+                info.innerHTML = `
+                    <span class="file-name">${file.name}</span>
+                    <span class="file-size">${formatBytes(file.length)}</span>
+                `;
 
-                currentTorrent = wt.add(torrentId, torrent => {
-                    document.getElementById('dl-name').textContent = torrent.name;
-                    showToast(`இணைக்கப்பட்டது: ${torrent.name}`, 'success');
+                const actions = document.createElement('div');
+                actions.className = 'file-actions';
 
-                    // Update progress UI periodically
-                    progressInterval = setInterval(() => {
-                        const pct = (torrent.progress * 100).toFixed(1);
-                        document.getElementById('dl-progress-bar').style.width = pct + '%';
-                        document.getElementById('dl-progress-text').textContent = pct + '%';
-                        document.getElementById('dl-speed').textContent = formatBytes(torrent.downloadSpeed) + '/s';
-                        document.getElementById('dl-peers').textContent = torrent.numPeers;
-                        document.getElementById('dl-ratio-bytes').textContent = `${formatBytes(torrent.downloaded)} / ${formatBytes(torrent.length)}`;
-                    }, 500);
+                if (isVideo) {
+                    const playBtn = document.createElement('button');
+                    playBtn.type = 'button';
+                    playBtn.className = 'btn btn-blue btn-sm';
+                    playBtn.textContent = 'வீடியோ இயக்கு (Play)';
+                    playBtn.onclick = () => playVideoFile(file);
+                    actions.appendChild(playBtn);
+                }
 
-                    // Render files & stream video if available
-                    const filesListEl = document.getElementById('dl-files-list');
-                    torrent.files.forEach(file => {
-                        const row = document.createElement('div');
-                        row.className = 'flex items-center justify-between gap-3 rounded-xl bg-darkBg border border-zinc-800 p-3 text-sm';
-                        row.innerHTML = `<span class="text-zinc-200 truncate">${file.name} (${formatBytes(file.length)})</span>`;
+                const saveBtn = document.createElement('button');
+                saveBtn.type = 'button';
+                saveBtn.className = 'btn btn-green btn-sm';
+                saveBtn.textContent = 'சேமி (Save File)';
+                saveBtn.onclick = () => triggerSaveFile(file);
+                actions.appendChild(saveBtn);
 
-                        const btn = document.createElement('button');
-                        btn.className = 'px-3 py-1.5 rounded-lg bg-neonBlue/15 text-neonBlue border border-neonBlue/40 text-xs font-medium hover:bg-neonBlue hover:text-black transition shrink-0';
-                        btn.textContent = 'சேமி (Save)';
-                        btn.onclick = () => {
-                            file.getBlobURL((err, url) => {
-                                if (err) return showToast('கோப்பைச் சேமிக்க முடியவில்லை: ' + err.message, 'error');
-                                const a = document.createElement('a');
-                                a.href = url;
-                                a.download = file.name;
-                                a.click();
-                            });
-                        };
-                        row.appendChild(btn);
-                        filesListEl.appendChild(row);
+                item.appendChild(info);
+                item.appendChild(actions);
+                filesListEl.appendChild(item);
+            });
 
-                        // Auto-preview first video file
-                        if (/\.(mp4|webm|mkv|ogg)$/i.test(file.name)) {
-                            const videoContainer = document.getElementById('video-preview-container');
-                            const videoPlayer = document.getElementById('video-player');
-                            videoContainer.classList.remove('hidden');
-                            file.renderTo(videoPlayer, { autoplay: false }, err => {
-                                if (err) console.warn('Video render error:', err);
-                            });
-                        }
-                    });
-
-                    torrent.on('done', () => {
-                        showToast('பதிவிறக்கம் 100% முடிவடைந்தது!', 'success');
-                    });
-                });
-            } catch (err) {
-                showToast('பிழை: ' + err.message, 'error');
+            // Automatically stream the largest video file
+            if (largestVideo) {
+                playVideoFile(largestVideo);
             }
+
+            torrent.on('done', () => {
+                showToast('பதிவிறக்கம் 100% முடிவடைந்தது!', 'var(--neon-green)', '🎉');
+                if (largestVideo) {
+                    triggerSaveFile(largestVideo);
+                }
+            });
         }
 
         // ============================================================
-        // 5. Event Listeners (Drag & Drop, File Picker, Buttons)
+        // UI Event Listeners
         // ============================================================
         const dropzone = document.getElementById('dropzone');
         const fileInput = document.getElementById('torrent-file-input');
+
+        document.getElementById('browse-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            fileInput.click();
+        });
+
+        dropzone.addEventListener('click', () => fileInput.click());
 
         ['dragenter', 'dragover'].forEach(evt => {
             dropzone.addEventListener(evt, e => {
                 e.preventDefault();
                 e.stopPropagation();
-                dropzone.classList.add('dropzone-active');
+                dropzone.classList.add('drag-active');
             });
         });
 
@@ -581,7 +1314,7 @@
             dropzone.addEventListener(evt, e => {
                 e.preventDefault();
                 e.stopPropagation();
-                dropzone.classList.remove('dropzone-active');
+                dropzone.classList.remove('drag-active');
             });
         });
 
@@ -596,44 +1329,60 @@
         });
 
         function handleTorrentFile(file) {
-            if (!file.name.endsWith('.torrent')) {
-                showToast('தயவுசெய்து சரியான .torrent கோப்பைத் தேர்ந்தெடுக்கவும்.', 'error');
+            if (!file.name.toLowerCase().endsWith('.torrent')) {
+                showToast('தயவுசெய்து சரியான .torrent கோப்பைத் தேர்ந்தெடுக்கவும்.', 'var(--neon-rose)', '⚠');
                 return;
             }
             const reader = new FileReader();
             reader.onload = e => {
-                const buffer = e.target.result;
-                inspectTorrentBuffer(buffer);
-                // Also pass to WebTorrent if it has WebRTC peers
-                startDownload(file);
+                displayMetadata(e.target.result);
+                startTorrent(file);
             };
             reader.readAsArrayBuffer(file);
         }
 
-        document.getElementById('start-magnet-btn').addEventListener('click', () => {
+        document.getElementById('download-magnet-btn').addEventListener('click', () => {
             const magnet = document.getElementById('magnet-input').value.trim();
             if (!magnet.startsWith('magnet:?')) {
-                showToast('சரியான Magnet Link உள்ளிடவும் (magnet:?xt=...)', 'error');
+                showToast('சரியான Magnet Link உள்ளிடவும் (magnet:?xt=...)', 'var(--neon-rose)', '⚠');
                 return;
             }
-            startDownload(magnet);
+            startTorrent(magnet);
         });
 
         document.getElementById('demo-btn').addEventListener('click', () => {
-            // Sintel Open-Source WebTorrent Magnet Link
-            const sintelMagnet = 'magnet:?xt=urn:btih:08ada5a7a6183aae1e09d831df6748d566095a10&dn=Sintel&tr=wss%3A%2F%2Ftracker.btorrent.xyz&tr=wss%3A%2F%2Ftracker.openwebtorrent.com&tr=wss%3A%2F%2Ftracker.fastcast.nz';
-            document.getElementById('magnet-input').value = sintelMagnet;
-            startDownload(sintelMagnet);
+            document.getElementById('magnet-input').value = DEMO_MAGNET;
+            startTorrent(DEMO_MAGNET);
         });
 
-        document.getElementById('stop-dl-btn').addEventListener('click', () => {
-            if (currentTorrent) {
-                currentTorrent.destroy();
-                currentTorrent = null;
+        document.getElementById('copy-magnet-dl-btn').addEventListener('click', () => {
+            copyText(currentMagnetURI);
+        });
+
+        document.getElementById('copy-magnet-meta-btn').addEventListener('click', () => {
+            copyText(currentMagnetURI);
+        });
+
+        document.getElementById('pause-btn').addEventListener('click', () => {
+            if (!activeTorrent) return;
+            const btn = document.getElementById('pause-btn');
+            if (!isPaused) {
+                activeTorrent.pause();
+                isPaused = true;
+                btn.textContent = 'தொடர் (Resume)';
+                showToast('பதிவிறக்கம் இடைநிறுத்தப்பட்டது.', 'var(--neon-blue)', '⏸');
+            } else {
+                activeTorrent.resume();
+                isPaused = false;
+                btn.textContent = 'இடைநிறுத்து (Pause)';
+                showToast('பதிவிறக்கம் தொடர்கிறது...', 'var(--neon-green)', '▶');
             }
-            clearInterval(progressInterval);
+        });
+
+        document.getElementById('remove-btn').addEventListener('click', () => {
+            cleanupActiveTorrent();
             document.getElementById('download-section').classList.add('hidden');
-            showToast('பதிவிறக்கம் நிறுத்தப்பட்டது.', 'info');
+            showToast('டொரண்ட் நீக்கப்பட்டது.', 'var(--neon-rose)', '🗑');
         });
     </script>
 </body>
